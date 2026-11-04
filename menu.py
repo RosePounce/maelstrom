@@ -22,7 +22,7 @@ from settings.balance import HANGAR, LEVELS, SHIP_ORDER, SHIPS, hangar_cost
 from settings.ui import (
     C_ALLOY, C_HEART, C_HULL, C_NEON_CYAN, C_NEON_ORANGE, C_NEON_PINK,
     C_NEON_PURPLE, C_NEON_YELLOW, C_PANEL, C_PANEL_BORDER, C_SHIELD, C_TEXT,
-    C_TEXT_GRAY, C_NEON_RED, C_PLAYERS, C_THARG, C_THARG_DARK, FPS, HEIGHT,
+    C_TEXT_GRAY, C_NEON_RED, C_PLAYERS, C_THARG, C_THARG_DARK, DEV, FPS, HEIGHT,
     LEVEL_LOOKS, WEB, WIDTH,
 )
 from maelstrom import audio, bugform, i18n, screen
@@ -166,7 +166,7 @@ class Card:
         self.draw_art(surf, art, self.enabled)
         y = art.bottom + 10
         col = C_TEXT if self.enabled else C_TEXT_GRAY
-        for font in (screen.FONT_TITLE, screen.FONT, screen.FONT_SMALL):
+        for font in (screen.FONT_TITLE, screen.FONT, screen.FONT_SMALL, screen.FONT_TINY):
             if font.size(self.title)[0] <= frame.w - 16:
                 break                    # a title too wide takes a smaller font
         t = font.render(self.title, True, self.accent if self.enabled else col)
@@ -233,8 +233,8 @@ def _art_hangar(surf, art, enabled):
         pygame.draw.rect(surf, C_ALLOY, (x, art.bottom - 10 - h, 14, h), 1)
 
 
-def _sector_art(index):
-    look = LEVEL_LOOKS[LEVELS[index]["key"]]
+def _sector_art(key):
+    look = LEVEL_LOOKS[key]
 
     def draw(surf, art, enabled):
         pygame.draw.rect(surf, look["sky_top"], art)
@@ -264,6 +264,45 @@ def _sector_art(index):
             pygame.draw.line(surf, look["grid"], (art.centerx + i * 4, h0),
                              (art.centerx + i * 40, art.bottom), 1)
         pygame.draw.line(surf, look["grid"], (art.x, h0), (art.right, h0), 2)
+        surf.set_clip(clip)
+        if not enabled:
+            _veil_rect(surf, art)
+
+    return draw
+
+
+def _titan_art(key):
+    """The Titan card: a seething nest sky, then a huge Thargoid Titan -- a
+    pulsing heart core ringed by two turning crowns of petals. Far grander than
+    a sector's landmark, so the finale reads as the finale."""
+    look = LEVEL_LOOKS[key]
+
+    def draw(surf, art, enabled):
+        pygame.draw.rect(surf, look["sky_top"], art)
+        h0 = art.y + int(art.h * 0.74)
+        pygame.draw.rect(surf, look["sky_low"], (art.x, h0 - 26, art.w, 26))
+        pygame.draw.rect(surf, look["ground_near"], (art.x, h0, art.w, art.bottom - h0))
+        clip = surf.get_clip()
+        surf.set_clip(art)
+        grid = look["grid"]
+        cx, cy = art.centerx, art.y + int(art.h * 0.44)
+        for i in range(-6, 7):                            # ground reaching the nest
+            pygame.draw.line(surf, grid, (cx + i * 4, h0), (cx + i * 46, art.bottom), 1)
+        pygame.draw.line(surf, grid, (art.x, h0), (art.right, h0), 2)
+        t = pygame.time.get_ticks() / 1000.0
+        blit_glow(surf, cx, cy, 54, C_HEART, 0.55 + 0.3 * math.sin(t * 2.4))   # menace halo
+        for n, rad, length, spin, wobble in ((9, 17, 34, t * 0.22, 0.40),
+                                             (6, 9, 20, -t * 0.42, 0.52)):
+            for k in range(n):
+                a = spin + k * math.tau / n
+                reach = rad + length * (0.9 + 0.1 * math.sin(t * 3 + k))
+                base1 = (cx + math.cos(a + wobble) * rad, cy + math.sin(a + wobble) * rad)
+                base2 = (cx + math.cos(a - wobble) * rad, cy + math.sin(a - wobble) * rad)
+                tip = (cx + math.cos(a) * reach, cy + math.sin(a) * reach)
+                neon_polygon(surf, C_THARG, [base1, tip, base2], 2, C_THARG_DARK)
+        pygame.draw.circle(surf, C_NEON_ORANGE, (int(cx), int(cy)), 9)
+        pygame.draw.circle(surf, (255, 230, 170), (int(cx), int(cy)), 4)
+        pygame.draw.circle(surf, C_HEART, (int(cx), int(cy)), 13, 2)
         surf.set_clip(clip)
         if not enabled:
             _veil_rect(surf, art)
@@ -582,7 +621,7 @@ async def galaxy_map(regions):
                     return "menu"
                 elif e.key == pygame.K_TAB:
                     bg = (bg + 1) % len(BG_MODES)
-                elif e.key == pygame.K_e:
+                elif e.key == pygame.K_e and DEV:    # authoring tool, dev only
                     if await galaxy_editor() == "quit":
                         return "quit"
                     regions[:] = load_layout()       # pick up what the editor saved
@@ -608,33 +647,28 @@ async def galaxy_map(regions):
         surf.blit(screen.FONT_TINY.render(
             i18n.t("map.toggle", mode=i18n.t("map.bg_" + BG_MODES[bg])), True, C_TEXT_GRAY),
             (40, HEIGHT - 76))
-        surf.blit(screen.FONT_TINY.render(i18n.t("map.edit_hint"), True, C_TEXT_GRAY),
-                  (40, HEIGHT - 92))
+        if DEV:                                      # the editor is a dev-only tool
+            surf.blit(screen.FONT_TINY.render(i18n.t("map.edit_hint"), True, C_TEXT_GRAY),
+                      (40, HEIGHT - 92))
         _foot(surf)
         _bug_overlay(surf, dt)
         _finish(surf)
         await asyncio.sleep(0)
 
 
-def _encounter_art(level, is_titan):
-    def draw(surf, rect, enabled):
-        col = C_HEART if is_titan else LEVEL_LOOKS.get(level["key"], {}).get("grid", C_NEON_CYAN)
-        blit_glow(surf, rect.centerx, rect.centery, 42, col, 0.4 if enabled else 0.12)
-        pygame.draw.circle(surf, col if enabled else (70, 50, 90), rect.center,
-                           22 if is_titan else 16, 2)
-    return draw
-
-
 async def region_screen(regions, ri):
-    """A region's four sectors and its Titan. Sectors unlock in order; the Titan
-    once the four are freed. Returns a sector index, "titan", "menu" or "quit"."""
+    """A region's sectors as the sector picker: each card previews the sector's
+    backdrop, with its lore, boss, deaths and best time; the hovered sector's
+    sky animates behind. Sectors unlock in order; the Titan is a last card,
+    opened once the four are freed. Returns a sector index, "titan", "menu" or
+    "quit"."""
     region = regions[ri]
     audio.music("title")
     surf = screen.SCREEN = make_screen()
     meta = read_meta()
     n = len(region["sectors"])
     items = list(range(n)) + ["titan"]
-    rects = _row_rects(len(items), 180, 250, 150, 14)
+    rects = _row_rects(len(items), 180, 324, 96, 12)
 
     def done(s):
         return meta["progress"].get(sector_id(region, s), {}).get("cleared")
@@ -644,29 +678,34 @@ async def region_screen(regions, ri):
             return all(done(s) for s in range(n))
         return item == 0 or done(item - 1)
 
+    def level_of(item):
+        return region["titan"] if item == "titan" else region["sectors"][item]
+
     def build(idx, item):
-        if item == "titan":
-            level, open_, sid = region["titan"], is_open("titan"), titan_id(region)
-            title = i18n.boss_name("titan")
-        else:
-            level, open_, sid = region["sectors"][item], is_open(item), sector_id(region, item)
-            title = i18n.level_name(level["key"]) if open_ else i18n.t("sectors.number", n=item + 1)
+        titan = item == "titan"
+        level, open_ = level_of(item), is_open(item)
+        sid = titan_id(region) if titan else sector_id(region, item)
         e = meta["progress"].get(sid, {})
         best = e.get("best")
         if open_:
-            lines = [(i18n.t("sectors.boss", name=i18n.boss_name(level["boss"])), C_HEART),
+            title = i18n.level_name(level["key"])
+            lines = [(i18n.level_lore(level["key"]), C_TEXT),
+                     (i18n.t("sectors.boss", name=i18n.boss_name(level["boss"])), C_HEART),
                      (i18n.t("sectors.deaths", deaths=e.get("deaths", 0)), C_TEXT_GRAY),
                      (i18n.t("sectors.best", time=best) if best is not None
                       else i18n.t("sectors.not_cleared"),
                       C_NEON_CYAN if best is not None else C_TEXT_GRAY)]
         else:
+            title = i18n.boss_name("titan") if titan else i18n.t("sectors.number", n=item + 1)
             lines = [(i18n.t("sectors.locked"), C_TEXT_GRAY),
                      (i18n.t("sectors.locked_sub"), C_TEXT_GRAY)]
-        accent = C_HEART if item == "titan" else C_NEON_CYAN
-        return Card(rects[idx], title, lines, _encounter_art(level, item == "titan"), accent, open_)
+        accent = C_HEART if titan else LEVEL_LOOKS[level["key"]]["grid"]
+        art = _titan_art(level["key"]) if titan else _sector_art(level["key"])
+        return Card(rects[idx], title, lines, art, accent, open_)
 
     cards = [build(idx, item) for idx, item in enumerate(items)]
-    back = Button(WIDTH // 2 - BTN_W // 2, HEIGHT - 62, BTN_W, 40, i18n.t("menu.btn_back"))
+    shown = region["sectors"][0]["key"]
+    back = Button(WIDTH // 2 - BTN_W // 2, HEIGHT - 110, BTN_W, 40, i18n.t("menu.btn_back"))
     while True:
         dt = _tick()
         mouse = pygame.mouse.get_pos()
@@ -690,12 +729,18 @@ async def region_screen(regions, ri):
                         return items[idx]
                 if back.click(e.pos):
                     return "menu"
-        _background(surf, region["sectors"][0]["key"], dt, 165)
-        _title(surf, region.get("name", "?"), i18n.t("region.subtitle"), 40)
+        for idx, c in enumerate(cards):
+            if c.enabled and c.rect.collidepoint(mouse):
+                shown = level_of(items[idx])["key"]
+        _background(surf, shown, dt, 165)
+        _title(surf, i18n.t("sectors.title"), i18n.t("sectors.subtitle"), 40)
         _balance(surf, meta)
         for c in cards:
             c.draw(surf, mouse)
         back.draw(surf, mouse)
+        for k, line in enumerate(i18n.lines("sectors.controls_help")):
+            t = screen.FONT_TINY.render(line, True, C_TEXT_GRAY)
+            surf.blit(t, t.get_rect(center=(WIDTH // 2, HEIGHT - 56 + k * 16)))
         _foot(surf)
         _bug_overlay(surf, dt)
         _finish(surf)
@@ -705,10 +750,12 @@ async def region_screen(regions, ri):
 async def galaxy_editor():
     """Paint your own REGIONS onto the galaxy grid. Returns "menu" or "quit".
 
-    Left-drag paints the active region's cells, right-drag erases. N adds a
-    region, X removes it, R renames it, B marks it the start Bubble, S saves the
-    layout to saves/galaxy_layout.json (read back by the map and the campaign).
-    Each region keeps its four sectors + Titan (edited elsewhere for now)."""
+    A dev-only authoring tool (reached from the map only in a dev build). Left-
+    drag paints the active region's cells, right-drag erases. N adds a region, X
+    removes it, R renames it, B marks it the start Bubble, S saves the layout --
+    to saves/ and, in a dev build, to the shipped map assets/galaxy_layout.json,
+    so edits travel with the game. Each region keeps its four sectors + Titan
+    (edited elsewhere for now)."""
     audio.music("title")
     surf = screen.SCREEN = make_screen()
     regions = copy.deepcopy(load_layout())

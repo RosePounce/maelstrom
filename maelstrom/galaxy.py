@@ -36,6 +36,7 @@ REDUCED_IMAGE = os.path.join(ASSET_DIR, "galaxy.jpg")
 FULL_IMAGE = os.path.join(PROJECT_DIR, "docs", "voie_lactee_gaia.jpg")
 
 BORDER = (236, 240, 255)         # the territory outlines, bone-white like ME
+BORDER_SHADE = (8, 5, 18)        # dark halo under them, so they read on bright arms
 GRID = (118, 108, 170)           # the faint polar grid under them
 
 RINGS = 6                        # concentric bands between core and rim
@@ -155,8 +156,9 @@ class GalaxyMap:
     # --- drawing ------------------------------------------------------------
 
     def draw_background(self, surf, mode):
-        """The galaxy photo (or spiral) masked to the notched rim, plus the
-        glowing core."""
+        """The galaxy photo (or spiral) as a full disk -- the whole galaxy is
+        always visible, even where no territory is painted -- plus the glowing
+        core. Territories carve only their borders on top, not the photo."""
         disk = self._disk(mode)
         surf.blit(disk, disk.get_rect(center=self.center))
         pulse = 0.4 + 0.1 * math.sin(pygame.time.get_ticks() / 500.0)
@@ -171,8 +173,13 @@ class GalaxyMap:
         if hovered is not None:
             for poly, regs in self._edges():
                 if hovered in regs:
-                    pygame.draw.lines(surf, accent, False,
-                                      [(int(x), int(y)) for x, y in poly], 2)
+                    self._stroke(surf, poly, accent)
+
+    def _stroke(self, surf, poly, color, width=2):
+        """A border that reads on any background: a dark halo under the trait."""
+        pts = [(int(x), int(y)) for x, y in poly]
+        pygame.draw.lines(surf, BORDER_SHADE, False, pts, width + 2)
+        pygame.draw.lines(surf, color, False, pts, width)
 
     def _build_frame(self):
         frame = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -187,20 +194,10 @@ class GalaxyMap:
                                  self.point(a0, self.rings[k + 1]), 1)
         pygame.draw.circle(frame, GRID, self.center, int(self.core), 1)
         for poly, _ in self._edges():              # the bold white borders
-            pygame.draw.lines(frame, BORDER, False,
-                              [(int(x), int(y)) for x, y in poly], 2)
+            self._stroke(frame, poly, BORDER)
         return frame
 
     # --- background disk ----------------------------------------------------
-
-    def _rim_polygon(self):
-        pts = []
-        for m in range(COLS):
-            a0 = self.offset + m * self.da
-            r = self.rings[self.outer[m]]
-            pts.append(self.point(a0, r))
-            pts.append(self.point(a0 + self.da, r))
-        return pts
 
     def _disk(self, mode):
         if mode not in self._cache:
@@ -216,7 +213,7 @@ class GalaxyMap:
             base = self._load_image(path, d)
             if base is None:
                 base = self._procedural(d)
-        return self._rim_mask(base, d)
+        return self._disk_mask(base, d)
 
     def _load_image(self, path, d):
         if not os.path.isfile(path):
@@ -227,13 +224,12 @@ class GalaxyMap:
             return None
         return pygame.transform.smoothscale(img, (d, d)).convert_alpha()
 
-    def _rim_mask(self, src, d):
-        """Keep only what lies inside the notched rim (rim points are relative
-        to the disk centre, so shift them into the disk surface)."""
-        cx, cy = self.center
-        local = [(x - cx + d // 2, y - cy + d // 2) for x, y in self._rim_polygon()]
+    def _disk_mask(self, src, d):
+        """Keep the full galactic disk: a complete circle, so the whole galaxy
+        shows even where no territory is painted. Territories carve only their
+        borders on top (`_edges`), not the photo."""
         mask = pygame.Surface((d, d), pygame.SRCALPHA)
-        pygame.draw.polygon(mask, (255, 255, 255, 255), local)
+        pygame.draw.circle(mask, (255, 255, 255, 255), (d // 2, d // 2), self.radius)
         out = src.copy()
         out.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
         return out

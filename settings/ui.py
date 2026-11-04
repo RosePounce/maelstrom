@@ -18,6 +18,11 @@ import sys
 # flag.
 WEB = sys.platform == "emscripten"
 
+# Development build: running from the sources on the desktop. The map editor
+# (authoring the galaxy) is a DEV tool -- off in the packaged game and on the
+# web, where players never reach it. Force it with MAELSTROM_DEV=1 if needed.
+# DEV = (not getattr(sys, "frozen", False) and not WEB) or bool(os.environ.get("MAELSTROM_DEV"))
+DEV = False
 
 # ----------------------------------------------------------------------
 #  Canvas

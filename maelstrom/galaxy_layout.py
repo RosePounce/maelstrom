@@ -14,18 +14,24 @@ A sector / the Titan is a "level dict" (`key`, `boss`, `scroll`, `duration`,
 plays. Region 1 (the Bubble) reuses the hand-written `LEVELS` as its four
 sectors and the finale as its Titan.
 
-The layout is read from `saves/galaxy_layout.json` (the editor) when present,
-else a built-in default is generated once by a seeded carve.
+The layout is read from `saves/galaxy_layout.json` (the editor's own saves)
+when the player has one; else the map SHIPPED with the game
+(`assets/galaxy_layout.json`, authored in the editor and exported there); else
+a built-in default is generated once by a seeded carve.
 """
 
+import json
+import os
 import random
 
 from settings.balance import LEVELS
+from settings.ui import DEV, PROJECT_DIR
 from maelstrom import storage
 from maelstrom.galaxy import COLS, RINGS
 
 
 LAYOUT_FILE = "galaxy_layout.json"
+BUNDLED_FILE = os.path.join(PROJECT_DIR, "assets", LAYOUT_FILE)
 CARVE_SEED = 0x0DE
 DEFAULT_REGIONS = 5
 
@@ -120,16 +126,68 @@ def _valid(data):
                     and isinstance(s.get("sectors"), list) for s in data))
 
 
+def _bundled():
+    """The galaxy map shipped with the game (authored in the editor, exported
+    to `assets/`). Read-only; the player's own edits live in saves/ and win."""
+    try:
+        with open(BUNDLED_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return data if _valid(data) else None
+
+
+def _with_start_campaign(regions):
+    """The start region (the Bubble) always plays the designed campaign: its
+    four sectors and Titan come from the hand-written LEVELS, whatever a stored
+    layout holds. The editor authors shapes and names, never the start content
+    -- so a map edit can never overwrite the initial sectors. If no region is
+    flagged start, the first one becomes it."""
+    if regions and not any(r.get("start") for r in regions):
+        regions[0]["start"] = True
+    builtin = [lv for lv in LEVELS if not lv.get("finale")]
+    finale = next((lv for lv in LEVELS if lv.get("finale")), builtin[-1])
+    for reg in regions:
+        if reg.get("start"):
+            reg["sectors"] = [_sector_from(lv) for lv in builtin]
+            reg["titan"] = _titan_from(finale)
+    return regions
+
+
 def load_layout():
-    """The authored layout from disk, or the built-in default. Always usable:
-    a damaged file falls back to the default rather than crashing the map."""
+    """The player's own layout, else the map shipped with the game, else the
+    built-in default. The start region's sectors are always the designed
+    campaign (`_with_start_campaign`). Always usable: a damaged file falls
+    through to the next source rather than crashing the map."""
     data = storage.store_read(LAYOUT_FILE)
-    return data if _valid(data) else _default()
+    if not _valid(data):
+        data = _bundled() or _default()
+    return _with_start_campaign(data)
+
+
+def _write_bundled(regions):
+    """Export the layout to the SHIPPED map (`assets/galaxy_layout.json`),
+    pretty-printed so it reads well in git. Dev only -- the authoring step that
+    makes an edited map travel with the game."""
+    try:
+        os.makedirs(os.path.dirname(BUNDLED_FILE), exist_ok=True)
+        with open(BUNDLED_FILE, "w", encoding="utf-8") as f:
+            json.dump(regions, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+    except OSError:
+        return False
+    return True
 
 
 def save_layout(regions):
-    """Persist a layout (the editor). False if the disk refused."""
-    return storage.store_write(LAYOUT_FILE, regions)
+    """Persist a layout (the editor). In a dev build it is also exported to the
+    shipped map (`assets/galaxy_layout.json`), so authoring the galaxy travels
+    with the game; a player's own copy in saves/ still wins. False if a disk
+    refused the write."""
+    ok = storage.store_write(LAYOUT_FILE, regions)
+    if DEV:
+        ok = _write_bundled(regions) and ok
+    return ok
 
 
 def new_region(name):
