@@ -26,7 +26,7 @@ from settings.ui import (
     LEVEL_LOOKS, WEB, WIDTH,
 )
 from maelstrom import audio, bugform, i18n, screen
-from maelstrom.galaxy import BG_MODES, BORDER, COLS, EMPTY, GalaxyMap, RINGS
+from maelstrom.galaxy import BG_MODES, COLS, EMPTY, GalaxyMap, RINGS
 from maelstrom.galaxy_layout import (
     adjacency, load_layout, new_region, region_id, save_layout, sector_id,
     titan_id,
@@ -551,7 +551,10 @@ async def galaxy_map(regions):
     adj = adjacency(regions)
     bg = 0                           # index into BG_MODES
     panel = pygame.Rect(600, 150, 330, 286)
-    state_color = {"free": C_NEON_CYAN, "open": C_NEON_ORANGE, "invaded": C_NEON_RED}
+    # Thargoid invasion: every region still held is red (bright on the reachable
+    # front, deep where still locked); only a freed region (its Titan beaten)
+    # turns normal cyan. The start Bubble is red too until Taranis falls.
+    state_color = {"free": C_NEON_CYAN, "open": C_NEON_RED, "invaded": (150, 40, 55)}
 
     def freed(i):
         return region_id(regions[i]) in meta["liberated"]
@@ -567,7 +570,12 @@ async def galaxy_map(regions):
                    if meta["progress"].get(sector_id(region, s), {}).get("cleared"))
 
     def draw_regions(hov):
-        gmap.draw_frame(surf, hov, state_color[state(hov)] if hov is not None else C_NEON_CYAN)
+        gmap.draw_frame(surf, None)                         # grid + base borders
+        for i in range(len(regions)):                       # tint each territory by state
+            gmap.draw_region_border(surf, i, state_color[state(i)])
+        if hov is not None:                                 # the hovered one, brighter
+            gmap.draw_region_border(surf, hov,
+                                    tuple(min(255, c + 70) for c in state_color[state(hov)]))
         for i in range(len(regions)):
             col = state_color[state(i)]
             nx, ny = (int(v) for v in gmap.node(i))
@@ -577,7 +585,7 @@ async def galaxy_map(regions):
             pygame.draw.circle(surf, (10, 6, 20), (nx, ny), 3)
             lx, ly = gmap.label_pos(i)
             for k, line in enumerate(wrap(regions[i].get("name", "?"), screen.FONT_TINY, 150)):
-                t = screen.FONT_TINY.render(line, True, col if lit else BORDER)
+                t = screen.FONT_TINY.render(line, True, col)
                 surf.blit(t, t.get_rect(center=(int(lx), int(ly) + k * 15)))
 
     def draw_panel(i):

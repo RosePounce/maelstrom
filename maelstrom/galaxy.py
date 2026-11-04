@@ -175,6 +175,13 @@ class GalaxyMap:
                 if hovered in regs:
                     self._stroke(surf, poly, accent)
 
+    def draw_region_border(self, surf, idx, color):
+        """Repaint one territory's whole outline in `color`, over the cached
+        white frame -- used to tint regions by state (e.g. red while invaded)."""
+        for poly, regs in self._edges():
+            if idx in regs:
+                self._stroke(surf, poly, color)
+
     def _stroke(self, surf, poly, color, width=2):
         """A border that reads on any background: a dark halo under the trait."""
         pts = [(int(x), int(y)) for x, y in poly]
