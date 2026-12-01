@@ -102,19 +102,6 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     (`HANGAR_GROWTH`) ; lien avec le **Mode de difficulte**, qui donnerait une
     raison de rejouer avec un hangar plein.
 
-- [ ] (P1) **Cesser le feu a la mort du boss** (retour de jeu, rapport
-  `20261201-214038`) — « quand le boss est mort stopper l'attaque des
-  vaisseaux, ou alors activer le tir avec une touche / le clic de la souris ».
-  Le tir est automatique : `Game.update` appelle `ship.ready_to_fire` tant que
-  la phase est dans `FLYING`, qui inclut `boss_dying`. Pendant toute
-  l'agonie de l'Intercepteur, le vaisseau continue donc de mitrailler le vide.
-  - *Correctif simple* : ne plus tirer en `boss_dying` (garder le vol et la
-    trainee), seulement en `play` / `warning` / `boss`.
-  - *Option plus large* : un reglage dans Options « tir automatique / tir
-    maintenu » (clic gauche ou touche), memorise dans les prefs ; a peser avec
-    le pilotage a la souris (drag) et la touche Espace deja prise par les
-    missiles AX.
-
 - [ ] (P3) **Sites Guardians : technologies et evolution du vaisseau** (retour de
   jeu, rapport `20261021-164701`) — « ajouter des donjons guardians pour recup
   des techno et faire evoluer le ship dans le hangar ». Des niveaux a part,
@@ -126,6 +113,13 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     ameliorations**.
 
 ## Fait
+
+- [x] (P1) **Cesser le feu a la mort du boss** (retour de jeu, rapport
+  `20261201-214038`) — le tir automatique continuait pendant toute l'agonie
+  de l'Intercepteur (`boss_dying` fait partie de `FLYING`). `Game.update` ne
+  tire plus dans cette phase ; le vaisseau vole toujours et garde sa trainee.
+  *Ecarte pour l'instant* : un reglage « tir automatique / tir maintenu »
+  dans Options (clic gauche ou touche), a reconsiderer si le besoin revient.
 
 - [x] (P2) **Changer d'arme en vol** (retour de jeu, rapport `20261201-213451`)
   — le vaisseau garde un **arsenal** : chaque arme ramassee avec son propre

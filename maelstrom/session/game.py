@@ -338,7 +338,9 @@ class Game(Combat, Controls, Hud, BugForm, Coop):
                 ship.update(dt, ship.axes[0], ship.axes[1], ship.drag)
                 # `drag` is NOT cleared here: Ship.update spends what the cap
                 # allows and leaves the rest, so a fast flick carries over.
-                if ship.ready_to_fire(dt):
+                # cease fire once the boss is beaten: the ships keep flying
+                # through its death throes, but stop shooting at nothing
+                if self.phase != "boss_dying" and ship.ready_to_fire(dt):
                     self.shots.extend(ship.volley())
                 self.engine_trail(ship)
             self.update_downed(dt)
