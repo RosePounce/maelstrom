@@ -58,8 +58,9 @@ azerty et qwerty sans reglage), ou en **glissant** a la souris / au doigt : le
 vaisseau suit le **mouvement** du pointeur (relatif, le doigt ne cache jamais le
 vaisseau), plafonne a `DRAG_SPEED_CAP` fois sa vitesse. **Tir automatique.**
 `Espace` / `X` ou le bouton rond `AX` : une paire de **missiles AX** a tete
-chercheuse (une unite de stock). `Entree` / `R` sur l'ecran de mort ou de
-victoire : la premiere action.
+chercheuse (une unite de stock). `E` / `Tab` ou le bouton rond a gauche de
+`AX` (la lettre de l'arme en main) : **arme suivante** de l'arsenal. `Entree` /
+`R` sur l'ecran de mort ou de victoire : la premiere action.
 
 **Vaisseau** (`maelstrom/player.py`). Coque et bouclier ; le bouclier encaisse
 d'abord et se recharge apres `SHIELD_DELAY` sans coup. Hitbox volontairement
@@ -71,8 +72,12 @@ devant lui.
 canons en eventail), canon a fragmentation (gerbe courte portee), canon a rails
 (lent, traverse tout). Un **module d'arme** ramasse **defile** entre les trois
 (`CAPSULE_CYCLE`) : ce qu'il montre a l'instant ou on le prend est ce qu'on
-obtient. Meme arme : +1 niveau ; autre arme : on change en **gardant** le
-niveau ; deja au maximum : du meta-alliage.
+obtient. Le vaisseau garde un **arsenal** : chaque arme ramassee, avec **son
+propre niveau**. Le module monte d'un niveau l'arme qu'il montre, ou l'ajoute
+au niveau 1, **sans changer l'arme en main** ; deja au maximum : du
+meta-alliage. On bascule d'une arme a l'autre avec `E` / `Tab` (le
+rechargement en cours est garde : basculer ne fait pas tirer plus tot). Le HUD
+liste l'arsenal sous la jauge (`L5 F2 R1`, l'arme en main soulignee).
 
 **Conteneurs** (`maelstrom/pickups.py`). Un ennemi detruit lache un conteneur
 avec la chance `drop` de son type (x `Recuperation`). Categorie selon
@@ -121,7 +126,7 @@ en `warning` : l'equipement du vaisseau a cet instant (`checkpoint`). Mort apres
 lui, l'ecran propose « Reprendre a l'Intercepteur » (Entree) ou « Depuis le debut
 du secteur ».
 
-**Ce qui se garde.** L'equipement (arme, niveau, missiles) passe d'un secteur
+**Ce qui se garde.** L'equipement (arsenal et niveaux, arme en main, missiles) passe d'un secteur
 au suivant quand on le libere, et il est **memorise a l'entree** de chaque
 secteur (`loadouts` de la meta) : rejouer un secteur repart avec ce qu'on avait
 en y entrant, pas avec ce qu'on a perdu en mourant. Les missiles ne descendent
@@ -302,7 +307,7 @@ l'horodatage est pris), hors de git comme tout `saves/` :
 
 | Fichier | Contenu |
 |---|---|
-| `report.md` | description, date, commit git (`+dirty` si le dossier du projet est modifie), et le contexte de l'essai : secteur, phase (et ecran ouvert), ecran d'ou part le rapport (`screen`), horloge du secteur et rang dans le script des vagues, duree de l'essai, coque, bouclier, arme / niveau / missiles, effets en cours, ennemis et tirs ennemis, conteneurs, point de reprise, destructions, meta-alliage de l'essai, Intercepteur (etat, coeur, PV), puis la **meta** relue dans `meta.json` (meta-alliage, hangar, secteurs ouverts, morts) ; la trace pour un plantage ; une rubrique « Missing » si une piece manque |
+| `report.md` | description, date, commit git (`+dirty` si le dossier du projet est modifie), et le contexte de l'essai : secteur, phase (et ecran ouvert), ecran d'ou part le rapport (`screen`), horloge du secteur et rang dans le script des vagues, duree de l'essai, coque, bouclier, arme / niveau / missiles, arsenal, effets en cours, ennemis et tirs ennemis, conteneurs, point de reprise, destructions, meta-alliage de l'essai, Intercepteur (etat, coeur, PV), puis la **meta** relue dans `meta.json` (meta-alliage, hangar, secteurs ouverts, morts) ; la trace pour un plantage ; une rubrique « Missing » si une piece manque |
 | `screen.png` | l'ecran au moment du bug |
 | `state.json` | un **instantane** de l'essai (`Game.state_data()`) : vaisseau, ennemis, conteneurs, Intercepteur |
 | `log.txt` | les 200 dernieres lignes de `saves/maelstrom.log` |

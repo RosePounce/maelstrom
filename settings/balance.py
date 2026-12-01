@@ -46,8 +46,10 @@ DEFAULT_SHIP = "krait"
 #  Primary weapons (automatic fire)
 # ----------------------------------------------------------------------
 
-# A weapon module picked up raises the level of the weapon in hand, or swaps
-# it for another, keeping the level. Per level (1 to WEAPON_MAX_LEVEL):
+# The ship owns an ARSENAL: every weapon picked up, each with its own level;
+# E / Tab (or the weapon button) switches the one in hand. A weapon module
+# raises the level of the weapon it shows, or adds it at level 1, without
+# changing the weapon in hand. Per level (1 to WEAPON_MAX_LEVEL):
 #   pulse  `levels`: the barrels, as (y offset, angle in degrees);
 #   frag   `pellets` and `spread` (total cone, degrees) of a shell;
 #   rail   `levels`: y offsets of the rails, `mult`: damage multiplier.

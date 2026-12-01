@@ -8,7 +8,7 @@ import pygame
 from settings.balance import (
     BONUSES, COOP_REVIVE_HULL, DEFAULT_SHIP, HANGAR, HIT_INVULN, MALUSES, MAGNET_RADIUS,
     MISSILE_COOLDOWN, MISSILE_MAX, SHIELD_DELAY, SHIELD_REGEN, SHIP_HITBOX,
-    SHIP_HULL, SHIP_SHIELD, SHIP_SPEED, SHIPS, SPAWN_INVULN, WEAPONS,
+    SHIP_HULL, SHIP_SHIELD, SHIP_SPEED, SHIPS, SPAWN_INVULN, WEAPON_ORDER, WEAPONS,
 )
 from settings.ui import (
     C_CAUSTIC, C_NEON_CYAN, C_NEON_ORANGE, C_NEON_PINK, C_NEON_RED, C_SHIELD,
@@ -84,8 +84,11 @@ class Ship:
 
         self.hull = self.hull_max
         self.shield = self.shield_max
+        # every weapon owned, each with its own level; `weapon` is the one in
+        # hand (switched with E / Tab or the weapon button)
         self.weapon = loadout["weapon"]
-        self.level = loadout["level"]
+        self.arsenal = dict(loadout.get("arsenal") or {self.weapon: loadout.get("level", 1)})
+        self.arsenal.setdefault(self.weapon, 1)
         self.missiles = min(MISSILE_MAX, loadout["missiles"])
 
         self.fire_t = 0.0
@@ -108,8 +111,21 @@ class Ship:
 
     def loadout(self):
         """What carries over to the next sector (and to a checkpoint)."""
-        return {"weapon": self.weapon, "level": self.level,
+        return {"weapon": self.weapon, "arsenal": dict(self.arsenal),
                 "missiles": self.missiles}
+
+    @property
+    def level(self):
+        """The level of the weapon in hand."""
+        return self.arsenal.get(self.weapon, 1)
+
+    @level.setter
+    def level(self, value):
+        self.arsenal[self.weapon] = value
+
+    def owned_weapons(self):
+        """The weapons owned, in the fixed order of WEAPON_ORDER."""
+        return [w for w in WEAPON_ORDER if w in self.arsenal]
 
     def has(self, key):
         return self.effects.get(key, 0.0) > 0
@@ -227,6 +243,16 @@ class Ship:
         self.fire_t += self.fire_interval()
         if self.fire_t < 0:              # a long pause must not queue volleys
             self.fire_t = 0.0
+        return True
+
+    def switch_weapon(self):
+        """The next weapon of the arsenal in hand. False with a single one.
+        The reload in progress is kept as is: a quick rail -> pulse -> rail
+        cannot cut the rail's long reload short."""
+        owned = self.owned_weapons()
+        if len(owned) < 2:
+            return False
+        self.weapon = owned[(owned.index(self.weapon) + 1) % len(owned)]
         return True
 
     def volley(self):

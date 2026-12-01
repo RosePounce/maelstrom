@@ -25,7 +25,7 @@ PORT = 50517                 # game port (TCP)
 BEACON_PORT = 50518          # advertisement port (UDP, broadcast)
 BEACON_PERIOD = 1.0
 # A flat refusal when the two versions differ: the snapshot format is shared.
-PROTOCOL = 1
+PROTOCOL = 2
 BEACON_GAME = "maelstrom"    # the game signature in the UDP advertisements
 MAX_MESSAGE = 1 << 20        # guard rail: 1 MiB per message
 
