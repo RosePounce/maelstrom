@@ -165,8 +165,12 @@ class Game(Combat, Controls, Hud, BugForm, Coop):
         """The key of `MUSIC` this phase calls for (None: fade out). Asked on
         every frame by loop.py; `audio.music()` ignores a repeat."""
         phase = self.phase
-        if self.paused:
-            return "pause"               # the sector track resumes after it
+        # the sector track resumes after it. The bug form (F8) freezes a
+        # flying sector too: without this, the track ran on while the player
+        # typed and ended before the sector did. (Over a death or victory
+        # screen, the jingle is left alone.)
+        if self.paused or (self.showing_bug_form and phase in FLYING):
+            return "pause"
         if phase == "play":
             return self.level["key"]
         if phase == "boss":
