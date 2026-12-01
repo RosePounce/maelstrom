@@ -118,7 +118,7 @@ aleatoires. Ajouter un motif de vague : une fonction `(t, rng) -> [Spawn]` dans
 
 **Phases d'un essai** (`Game.phase`, voir `maelstrom/session/game.py`) : `play`
 (les vagues jusqu'a `duration`), `warning` (« Intercepteur en approche »),
-`boss`, `boss_dying` (le vaisseau ne peut plus etre touche), `dead`, `cleared`.
+`boss`, `boss_dying` (le vaisseau ne peut plus etre touche et cesse le feu), `dead`, `cleared`.
 
 **Mourir ne quitte pas la boucle.** `Reessayer` relance un essai dans le meme
 `Game` (`start()`), sans chargement. Le **point de reprise** est pris a l'entree
