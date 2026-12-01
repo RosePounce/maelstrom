@@ -5,9 +5,10 @@ screen shake:
   top left       sector, then the timed effects (bonus cyan, malus green);
   top centre     sector progress, or the Interceptor's heart;
   top right      meta-alloy of the attempt, Pause button;
-  bottom left    hull, shield, weapon and level, AX missiles;
+  bottom left    hull, shield, weapon and level, AX missiles, the arsenal
+                 (every weapon owned with its level, the one in hand lit);
   bottom centre  co-op: the partner's hull and shield;
-  bottom right   the AX button (for a finger).
+  bottom right   the weapon switch and AX buttons (for a finger).
 """
 
 import math
@@ -26,6 +27,7 @@ from settings.ui import (
 )
 from maelstrom import bugreport, i18n, screen
 from maelstrom.neon import blit_glow, draw_bar
+from maelstrom.pickups import WEAPON_COLOR
 from maelstrom.widgets import Button, stack_buttons
 
 
@@ -39,6 +41,8 @@ class Hud:
                                 PAUSE_BTN_H, i18n.t("hud.btn_pause"))
         self.btn_ax = Button(WIDTH - MARGIN - TOUCH_BTN, HEIGHT - MARGIN - TOUCH_BTN,
                              TOUCH_BTN, TOUCH_BTN, i18n.t("hud.btn_ax"), C_MISSILE)
+        self.btn_weapon = Button(self.btn_ax.rect.x - TOUCH_BTN - 12, self.btn_ax.rect.y,
+                                 TOUCH_BTN, TOUCH_BTN, "")
 
     # --- overlays -----------------------------------------------------------
 
@@ -252,6 +256,7 @@ class Hud:
             pygame.draw.rect(surf, col, (bx + 2 + i * 14, by + 56, 10, 6))
         m = small.render(i18n.t("hud.missiles", count=ship.missiles), True, C_MISSILE)
         surf.blit(m, (bx + 90, by + 50))
+        self._draw_arsenal(surf, ship, bx + 165, by + 52)
         if self.coop:
             self._draw_partner(surf, bx + HUD_BAR_W + 110, by)
 
@@ -264,6 +269,32 @@ class Hud:
         pygame.draw.circle(surf, col, r.center, r.w // 2, 2)
         t = small.render(i18n.t("hud.btn_ax"), True, col)
         surf.blit(t, t.get_rect(center=r.center))
+
+        # the weapon switch: the letter of the weapon in hand, dim while
+        # the arsenal holds a single weapon
+        r = self.btn_weapon.rect
+        can = len(ship.arsenal) > 1
+        hovered = can and r.collidepoint(mouse)
+        col = WEAPON_COLOR[ship.weapon] if can else (90, 80, 100)
+        pygame.draw.circle(surf, (46, 24, 72) if not hovered else (74, 38, 112), r.center, r.w // 2)
+        pygame.draw.circle(surf, col, r.center, r.w // 2, 2)
+        t = small.render(i18n.weapon_letter(ship.weapon), True, col)
+        surf.blit(t, t.get_rect(center=r.center))
+
+    def _draw_arsenal(self, surf, ship, x, y):
+        """Every weapon owned, letter and level (`L5 F2`); the one in hand in
+        its colour and underlined, the others dimmed."""
+        tiny = screen.FONT_TINY
+        for w in ship.owned_weapons():
+            col = WEAPON_COLOR[w]
+            if w != ship.weapon:
+                col = tuple(c // 2 + 30 for c in col)
+            img = tiny.render(i18n.weapon_letter(w) + str(ship.arsenal[w]), True, col)
+            surf.blit(img, (x, y))
+            if w == ship.weapon:
+                pygame.draw.line(surf, col, (x, y + img.get_height()),
+                                 (x + img.get_width(), y + img.get_height()), 1)
+            x += img.get_width() + 10
 
     def _draw_partner(self, surf, bx, by):
         """Co-op: the other ship's name, hull and shield (or its return

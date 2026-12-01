@@ -126,6 +126,7 @@ def game_context(game):
             ("hull", f"{ship.hull:.0f} / {ship.hull_max:.0f}"),
             ("shield", f"{ship.shield:.0f} / {ship.shield_max:.0f}"),
             ("weapon", f"{ship.weapon} level {ship.level}, AX {ship.missiles}"),
+            ("arsenal", ", ".join(f"{w} {lv}" for w, lv in ship.arsenal.items())),
             ("effects", ", ".join(f"{k} {v:.1f} s" for k, v in sorted(ship.effects.items()))
                         or "none"),
             ("enemies / enemy shots", f"{len(game.enemies)} / {len(game.enemy_shots)}"),

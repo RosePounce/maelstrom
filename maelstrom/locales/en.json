@@ -47,7 +47,7 @@
     "boss": "Boss: {name}",
     "controls_help": [
       "Move: arrows, ZQSD or WASD - or drag with the mouse / finger",
-      "Auto-fire    Space or AX button: AX missiles    Esc or P: pause"
+      "Auto-fire    E or Tab: switch weapon    Space or AX button: AX missiles    Esc or P: pause"
     ]
   },
 
@@ -134,7 +134,7 @@
   },
 
   "pickups": {
-    "weapon": { "name": "Weapon module", "info": "levels up or swaps the weapon" },
+    "weapon": { "name": "Weapon module", "info": "raises or adds a weapon" },
     "shield": { "name": "Shield Cell Bank", "letter": "S", "info": "shield to full" },
     "repair": { "name": "Repair limpet", "letter": "+", "info": "repairs hull + caustic" },
     "missiles": { "name": "AX missiles", "letter": "AX", "info": "refills AX missiles" },
@@ -157,6 +157,8 @@
 
   "combat": {
     "weapon_up": "{name} Lv {level}",
+    "weapon_new": "{name} acquired (E)",
+    "weapon_switch": "{name}  Lv {level}",
     "weapon_maxed": "Weapon maxed: +{alloys} Meta-Alloy",
     "alloy_gain": "+{amount}"
   },

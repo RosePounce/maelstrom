@@ -89,6 +89,19 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     (`HANGAR_GROWTH`) ; lien avec le **Mode de difficulte**, qui donnerait une
     raison de rejouer avec un hangar plein.
 
+- [ ] (P1) **Cesser le feu a la mort du boss** (retour de jeu, rapport
+  `20261201-214038`) — « quand le boss est mort stopper l'attaque des
+  vaisseaux, ou alors activer le tir avec une touche / le clic de la souris ».
+  Le tir est automatique : `Game.update` appelle `ship.ready_to_fire` tant que
+  la phase est dans `FLYING`, qui inclut `boss_dying`. Pendant toute
+  l'agonie de l'Intercepteur, le vaisseau continue donc de mitrailler le vide.
+  - *Correctif simple* : ne plus tirer en `boss_dying` (garder le vol et la
+    trainee), seulement en `play` / `warning` / `boss`.
+  - *Option plus large* : un reglage dans Options « tir automatique / tir
+    maintenu » (clic gauche ou touche), memorise dans les prefs ; a peser avec
+    le pilotage a la souris (drag) et la touche Espace deja prise par les
+    missiles AX.
+
 - [ ] (P3) **Sites Guardians : technologies et evolution du vaisseau** (retour de
   jeu, rapport `20261021-164701`) — « ajouter des donjons guardians pour recup
   des techno et faire evoluer le ship dans le hangar ». Des niveaux a part,
@@ -100,6 +113,23 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     ameliorations**.
 
 ## Fait
+
+- [x] (P2) **Changer d'arme en vol** (retour de jeu, rapport `20261201-213451`)
+  — le vaisseau garde un **arsenal** : chaque arme ramassee avec son propre
+  niveau (`Ship.arsenal`, `level` devient la propriete de l'arme en main).
+  - *Ramassage* : un module monte l'arme qu'il montre ou l'ajoute au niveau 1,
+    sans changer l'arme en main ; `WEAPON_MAXED_ALLOY` seulement si cette arme
+    est deja au maximum.
+  - *Commandes* : `E` / `Tab` et un bouton tactile a gauche de `AX`
+    (`Combat.switch_weapon`, en `play` / `warning` / `boss`). Le rechargement
+    en cours est garde, pour qu'un aller-retour rail -> pulse -> rail ne
+    raccourcisse pas la cadence du rail.
+  - *HUD* : l'arsenal sous la jauge (`L5 F2 R1`, arme en main soulignee).
+  - *Sauvegarde* : loadout `{weapon, arsenal, missiles}` ; `storage.clean_loadout`
+    relit aussi l'ancien `{weapon, level}` (pas de montee de `META_VERSION`,
+    donc pas de remise a zero de la progression).
+  - *CO-OP* : appuis de bascule envoyes a l'hote, arsenal dans l'instantane ;
+    `net.PROTOCOL` passe a 2 (deux versions differentes se refusent).
 
 - [x] **Passe d'equilibrage « le reste du jeu »** (retour de jeu) — une fois le
   Titan en place, les quatre Intercepteurs et les vagues paraissaient fades a

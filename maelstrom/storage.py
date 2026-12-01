@@ -15,7 +15,9 @@ import logging
 import os
 import sys
 
-from settings.balance import DEFAULT_SHIP, MISSILE_START, SHIPS
+from settings.balance import (
+    DEFAULT_SHIP, MISSILE_MAX, MISSILE_START, SHIPS, WEAPON_MAX_LEVEL, WEAPONS,
+)
 from settings.ui import PROJECT_DIR, WEB
 
 
@@ -126,9 +128,10 @@ META_NAME = "meta.json"
 
 def base_loadout(ship=DEFAULT_SHIP):
     """What the ship carries when it enters the first sector. Its starting
-    weapon comes from the chosen hull."""
+    weapon comes from the chosen hull. `arsenal`: every weapon owned, with
+    its own level; `weapon`: the one in hand."""
     weapon = SHIPS.get(ship, SHIPS[DEFAULT_SHIP])["weapon"]
-    return {"weapon": weapon, "level": 1, "missiles": MISSILE_START}
+    return {"weapon": weapon, "arsenal": {weapon: 1}, "missiles": MISSILE_START}
 
 
 def default_meta():
@@ -142,10 +145,26 @@ def default_meta():
     }
 
 
-def _loadout_ok(item):
-    return (isinstance(item, dict) and isinstance(item.get("weapon"), str)
-            and isinstance(item.get("level"), int)
-            and isinstance(item.get("missiles"), int))
+def clean_loadout(item):
+    """A loadout rebuilt field by field, or None if unusable. Also reads the
+    older form `{weapon, level, missiles}` (one weapon, one level), turned
+    into an arsenal holding that weapon alone."""
+    if not isinstance(item, dict) or item.get("weapon") not in WEAPONS:
+        return None
+    weapon = item["weapon"]
+    try:
+        arsenal = {}
+        raw = item.get("arsenal")
+        if isinstance(raw, dict):
+            for key, level in raw.items():
+                if key in WEAPONS:
+                    arsenal[key] = max(1, min(WEAPON_MAX_LEVEL, int(level)))
+        if weapon not in arsenal:
+            arsenal[weapon] = max(1, min(WEAPON_MAX_LEVEL, int(item.get("level", 1))))
+        missiles = max(0, min(MISSILE_MAX, int(item["missiles"])))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"weapon": weapon, "arsenal": arsenal, "missiles": missiles}
 
 
 def _clean_entry(v):
@@ -159,7 +178,7 @@ def _clean_entry(v):
         deaths = 0
     lo = v.get("loadout")
     return {"best": float(best) if isinstance(best, (int, float)) else None,
-            "deaths": deaths, "loadout": lo if _loadout_ok(lo) else None,
+            "deaths": deaths, "loadout": clean_loadout(lo),
             "cleared": bool(v.get("cleared"))}
 
 

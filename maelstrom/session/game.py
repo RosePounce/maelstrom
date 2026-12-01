@@ -203,7 +203,7 @@ class Game(Combat, Controls, Hud, BugForm, Coop):
                      "hull": round(ship.hull, 1), "hull_max": ship.hull_max,
                      "shield": round(ship.shield, 1), "shield_max": ship.shield_max,
                      "weapon": ship.weapon, "level": ship.level,
-                     "missiles": ship.missiles, "invuln": round(ship.invuln, 2),
+                     "arsenal": dict(ship.arsenal), "missiles": ship.missiles, "invuln": round(ship.invuln, 2),
                      "effects": {k: round(v, 2) for k, v in ship.effects.items()}},
             "boss": boss,
             "enemies": [{"kind": e.kind, "x": round(e.x), "y": round(e.y),
