@@ -15,7 +15,7 @@ None of this imports the game code. Values that are CREATED at runtime
 """
 
 GAME_NAME = "Maelstrom"          # proper noun: the same in every language
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 VERSION_LABEL = f"{GAME_NAME}  -  {VERSION}"
 
 # The one address an installed build sends its bug reports to: a Cloudflare
