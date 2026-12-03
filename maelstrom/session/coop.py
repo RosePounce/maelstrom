@@ -12,7 +12,7 @@ Messages (JSON, over `net.Link`):
   hello    client -> host   protocol, name, profile (ship, hangar, loadouts)
   welcome  host -> client   the host's name    / refuse: different versions
   start    host -> client   the sector, the two profiles
-  input    client -> host   direction, pointer motion, missile presses
+  input    client -> host   direction, pointer motion, missile and weapon presses
   snap     host -> client   the whole sector, plus the effects of the frame
   level    host -> client   the next sector (after "sector freed")
   bye      either side      leaving
@@ -22,14 +22,12 @@ fly, the meta-alloy gathered by the team is banked on BOTH sides, and the
 solo records (deaths, best times, unlocks) are left alone.
 """
 
-from settings.balance import (
-    DEFAULT_SHIP, HANGAR, LEVELS, MISSILE_MAX, SHIPS, WEAPON_MAX_LEVEL, WEAPONS,
-)
+from settings.balance import DEFAULT_SHIP, HANGAR, LEVELS, SHIPS
 from settings.ui import SHAKE_DECAY
 from maelstrom.enemies import Enemy, asteroid_shape, make_boss
 from maelstrom.pickups import Pickup
 from maelstrom.projectiles import CausticCloud, Missile, Shot
-from maelstrom.storage import log
+from maelstrom.storage import clean_loadout, log
 
 
 # ----------------------------------------------------------------------
@@ -40,17 +38,6 @@ def profile(meta):
     """What a player brings to a game: hull, hangar, loadout per sector."""
     return {"ship": meta["ship"], "hangar": dict(meta["hangar"]),
             "loadouts": list(meta["loadouts"])}
-
-
-def _loadout(item):
-    if not isinstance(item, dict) or item.get("weapon") not in WEAPONS:
-        return None
-    try:
-        return {"weapon": item["weapon"],
-                "level": max(1, min(WEAPON_MAX_LEVEL, int(item["level"]))),
-                "missiles": max(0, min(MISSILE_MAX, int(item["missiles"])))}
-    except (KeyError, TypeError, ValueError):
-        return None
 
 
 def clean_profile(data):
@@ -69,7 +56,7 @@ def clean_profile(data):
     loadouts = data.get("loadouts")
     loadouts = loadouts if isinstance(loadouts, list) else []
     return {"ship": ship if ship in SHIPS else DEFAULT_SHIP, "hangar": hangar,
-            "loadouts": [_loadout(loadouts[i]) if i < len(loadouts) else None
+            "loadouts": [clean_loadout(loadouts[i]) if i < len(loadouts) else None
                          for i in range(len(LEVELS))]}
 
 
@@ -125,7 +112,7 @@ def _shot(s):
 def _ship(s):
     return [_r(s.x), _r(s.y), _r(s.tilt, 2), _r(s.invuln, 2), _r(s.flash, 2),
             _r(s.shield_flash, 2), _r(s.hull), _r(s.shield),
-            {k: _r(v) for k, v in s.effects.items()}, s.weapon, s.level,
+            {k: _r(v) for k, v in s.effects.items()}, s.weapon, dict(s.arsenal),
             s.missiles, _r(s.missile_t, 2), s.down, _r(s.respawn_t), _r(s.t, 2)]
 
 
@@ -164,6 +151,7 @@ class Coop:
         self.alloys_seen = 0             # client: the part already credited
         self.host_overlay = None         # client: "dead" / "cleared" on the host
         self.missile_presses = 0         # client: AX presses not sent yet
+        self.switch_presses = 0          # client: weapon switches not sent yet
         self.mirror = {}                 # client: uid -> mirrored enemy
 
     def net_lost(self):
@@ -189,6 +177,7 @@ class Coop:
                     ay = max(-1.0, min(1.0, float(msg.get("ay", 0))))
                     dx, dy = float(msg.get("dx", 0)), float(msg.get("dy", 0))
                     presses = min(3, int(msg.get("fire", 0)))
+                    switches = min(3, int(msg.get("switch", 0)))
                 except (TypeError, ValueError):
                     continue
                 mate.axes = (ax, ay)
@@ -197,6 +186,8 @@ class Coop:
                     mate.drag[1] += dy
                 for _ in range(presses):
                     self.fire_missiles(mate)
+                for _ in range(switches):
+                    self.switch_weapon(mate)
             elif kind == "bye":
                 self.net_lost()
         if not self.coop.alive:
@@ -274,9 +265,11 @@ class Coop:
             ax, ay = self.local_axes()
             self.coop.send({"type": "input", "ax": _r(ax, 3), "ay": _r(ay, 3),
                             "dx": _r(self.drag[0]), "dy": _r(self.drag[1]),
-                            "fire": self.missile_presses})
+                            "fire": self.missile_presses,
+                            "switch": self.switch_presses})
             self.drag[0] = self.drag[1] = 0.0
             self.missile_presses = 0
+            self.switch_presses = 0
 
     def replay(self, events):
         """The host's visual effects, played again here."""
@@ -308,7 +301,7 @@ class Coop:
 
         for ship, row in zip(self.ships, m["ships"]):
             (ship.x, ship.y, ship.tilt, ship.invuln, ship.flash, ship.shield_flash,
-             ship.hull, ship.shield, ship.effects, ship.weapon, ship.level,
+             ship.hull, ship.shield, ship.effects, ship.weapon, ship.arsenal,
              ship.missiles, ship.missile_t, ship.down, ship.respawn_t, ship.t) = row
 
         enemies, mirror = [], {}

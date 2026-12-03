@@ -59,6 +59,38 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     passent par region, montee de `META_VERSION`) ; generation des vagues pour
     beaucoup plus de niveaux sans tout ecrire a la main.
 
+- [ ] (P2) **Faiblesses des boss selon l'arme** (retour de jeu, rapport
+  `20261201-220118`, contre l'Hydre avec pulse 5 / frag 5 / rail 3) — « faire
+  des faiblesses au boss pour avoir des armes plus ou moins efficaces ».
+  Prolonge le **changement d'arme en vol** : avec un arsenal, choisir l'arme
+  selon le boss devient un vrai choix. Aujourd'hui toute arme fait les memes
+  degats a un Intercepteur (`Combat.hit_boss` ne connait pas le type de tir).
+  - *Idee* : une table de multiplicateurs par arme et par boss (ex. Basilic
+    faible au rail, Meduse resistante au frag), qui peut changer d'un coeur a
+    l'autre, ou d'une forme a l'autre pour le **Titan** (sa couleur change
+    deja).
+  - *A definir* : cle `weak` dans `BOSSES` (`{"rail": 1.5, "frag": 0.6}`) ;
+    passer le `kind` du tir (`pulse` / `frag` / `rail`, missiles AX a part)
+    a `hit_boss` puis `Interceptor.damage`, en plus de `BOSS_ARMOR` ; lecture a
+    l'ecran (etincelles plus grosses ou texte « FAIBLE » / « RESISTE », teinte
+    du coeur dans la couleur de l'arme efficace, indice dans la banniere
+    d'alerte ou la pause) ; equilibrage pour qu'une arme au niveau 1 sur la
+    faiblesse ne batte pas une arme au niveau 5 ; lien avec les **petales a
+    cibler** (faiblesse par petale ?).
+
+- [ ] (P2) **Mode boss** (retour de jeu, rapport `20261104-125208` « menu
+  special pour avoir juste les bosses ») — un ecran a part pour affronter
+  directement les Intercepteurs (Cyclope, Basilic, Meduse, Hydre) et le Titan,
+  sans les vagues. Le jeu sait deja lancer un essai a l'Intercepteur
+  (`Game.start(from_boss=True)`, point de reprise) : il suffirait de partir
+  directement en `warning`.
+  - *A definir* : deblocage (seulement les boss deja battus dans la campagne ?)
+    ; equipement de depart (arsenal fixe, celui du point de reprise, ou au
+    choix) ; ecran de choix (carte par boss, comme `menu.sectors()`) ; records
+    a part (temps par boss, sans toucher aux records de secteur) ; enchainement
+    « boss rush » de tous les boss ; lien avec le **Mode de difficulte** et les
+    **Faiblesses des boss selon l'arme** (un bon terrain pour les tester).
+
 - [ ] (P2) **Loots et ameliorations** (retour de jeu, rapport `20261021-164639`) —
   « avoir des loots et des ameliorations ». Constat dans `saves/meta.json` : en
   une session, le hangar est presque au maximum (coque, cadence, degats,
@@ -82,6 +114,30 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
 
 ## Fait
 
+- [x] (P1) **Cesser le feu a la mort du boss** (retour de jeu, rapport
+  `20261201-214038`) — le tir automatique continuait pendant toute l'agonie
+  de l'Intercepteur (`boss_dying` fait partie de `FLYING`). `Game.update` ne
+  tire plus dans cette phase ; le vaisseau vole toujours et garde sa trainee.
+  *Ecarte pour l'instant* : un reglage « tir automatique / tir maintenu »
+  dans Options (clic gauche ou touche), a reconsiderer si le besoin revient.
+
+- [x] (P2) **Changer d'arme en vol** (retour de jeu, rapport `20261201-213451`)
+  — le vaisseau garde un **arsenal** : chaque arme ramassee avec son propre
+  niveau (`Ship.arsenal`, `level` devient la propriete de l'arme en main).
+  - *Ramassage* : un module monte l'arme qu'il montre ou l'ajoute au niveau 1,
+    sans changer l'arme en main ; `WEAPON_MAXED_ALLOY` seulement si cette arme
+    est deja au maximum.
+  - *Commandes* : `E` / `Tab` et un bouton tactile a gauche de `AX`
+    (`Combat.switch_weapon`, en `play` / `warning` / `boss`). Le rechargement
+    en cours est garde, pour qu'un aller-retour rail -> pulse -> rail ne
+    raccourcisse pas la cadence du rail.
+  - *HUD* : l'arsenal sous la jauge (`L5 F2 R1`, arme en main soulignee).
+  - *Sauvegarde* : loadout `{weapon, arsenal, missiles}` ; `storage.clean_loadout`
+    relit aussi l'ancien `{weapon, level}` (pas de montee de `META_VERSION`,
+    donc pas de remise a zero de la progression).
+  - *CO-OP* : appuis de bascule envoyes a l'hote, arsenal dans l'instantane ;
+    `net.PROTOCOL` passe a 2 (deux versions differentes se refusent).
+
 - [x] **Passe d'equilibrage « le reste du jeu »** (retour de jeu) — une fois le
   Titan en place, les quatre Intercepteurs et les vagues paraissaient fades a
   cote (hangar au max = tout fond). Durcissement direct dans `balance.py` :
@@ -100,8 +156,11 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     puissance ensemble ; cette passe ne fait que relever la base.
 
 - [x] (P1) **Boss final Titan** — le climax de la campagne, apres l'Hydre. Un
-  **5e secteur cache** (absent du choix des secteurs) s'enchaine tout seul une
-  fois le Maelstrom libere ; la victoire tombe desormais a la mort du Titan.
+  **5e secteur** s'enchaine tout seul une fois le Maelstrom libere ; la
+  victoire tombe desormais a la mort du Titan. Il est aussi la **derniere carte**
+  de l'ecran des secteurs (`menu.sectors()`, dessin `_titan_art`), verrouillee
+  jusqu'a la liberation du Maelstrom puis rejouable seule, avec ses morts et
+  son record comme les autres secteurs.
   Reference : `docs/img_src/TITAN.jpg`.
   - *Le colosse* (`Titan`, sous-classe d'`Interceptor` dans `enemies.py`) :
     deux fois plus grand qu'un Intercepteur, un coeur epineux herisse, de
@@ -143,7 +202,9 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
   `.ogg` par secteur / boss / jingle, volume dans Options, mise en pause sur
   perte de focus. Un changement de piste n'est plus une coupure seche mais un
   pont fondu (`MUSIC_CROSSFADE` : fondu de sortie puis d'entree, un seul flux) :
-  plus d'a-coup a l'arrivee de l'Intercepteur (retour de jeu `20261021-124702`).
+  plus d'a-coup a l'arrivee de l'Intercepteur (retour de jeu `20261021-124702`),
+  et le jingle d'alerte entre lui aussi en fondu (rapport `20261022-124043`
+  « meilleure transition entre les musiques, fondu et alerte / warning »).
   *Effets sonores ecartes* : un essai de SFX proceduraux noyait la musique
   (retour `20261022-202900`) ; le jeu reste a la musique seule.
 

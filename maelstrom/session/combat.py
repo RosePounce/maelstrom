@@ -21,7 +21,7 @@ from settings.ui import (
 )
 from maelstrom import i18n
 from maelstrom.effects import FloatText, Particle, Ring
-from maelstrom.pickups import Pickup, roll_container, weighted
+from maelstrom.pickups import WEAPON_COLOR, Pickup, roll_container, weighted
 from maelstrom.projectiles import CausticCloud, Shot
 
 
@@ -43,6 +43,16 @@ class Combat:
         ship = ship or self.ship
         if self.phase in ("play", "warning", "boss") and not ship.down:
             self.missiles.extend(ship.launch_missiles())
+
+    def switch_weapon(self, ship=None):
+        """E / Tab or the weapon button: the next weapon of the arsenal."""
+        ship = ship or self.ship
+        if self.phase in ("play", "warning", "boss") and not ship.down \
+                and ship.switch_weapon():
+            self.float_at(ship.x, ship.y - 30,
+                          ["t", "combat.weapon_switch",
+                           {"name": ["weapon_name", ship.weapon], "level": ship.level}],
+                          WEAPON_COLOR[ship.weapon], life=0.7)
 
     def missile_target(self, missile):
         """The nearest Thargoid (asteroids aside), or the Interceptor."""
@@ -203,17 +213,19 @@ class Combat:
             return
 
         if key == "weapon":
+            # the module raises the weapon it shows, owned or not; the weapon
+            # in hand stays (the player switches with E / Tab)
             weapon = p.weapon if p.key == "weapon" else ship.weapon
-            if weapon == ship.weapon and ship.level >= WEAPON_MAX_LEVEL:
+            level = ship.arsenal.get(weapon, 0)
+            if level >= WEAPON_MAX_LEVEL:
                 self.gain_alloys(WEAPON_MAXED_ALLOY)
                 self.float_text(["t", "combat.weapon_maxed", {"alloys": WEAPON_MAXED_ALLOY}],
                                 C_ALLOY, ship)
                 return
-            if weapon == ship.weapon:
-                ship.level += 1
-            ship.weapon = weapon
-            self.float_text(["t", "combat.weapon_up",
-                             {"name": ["weapon_name", weapon], "level": ship.level}],
+            ship.arsenal[weapon] = level + 1
+            text = "combat.weapon_new" if level == 0 else "combat.weapon_up"
+            self.float_text(["t", text,
+                             {"name": ["weapon_name", weapon], "level": level + 1}],
                             C_NEON_ORANGE, ship)
             return
         b = BONUSES[key]

@@ -165,8 +165,12 @@ class Game(Combat, Controls, Hud, BugForm, Coop):
         """The key of `MUSIC` this phase calls for (None: fade out). Asked on
         every frame by loop.py; `audio.music()` ignores a repeat."""
         phase = self.phase
-        if self.paused:
-            return "pause"               # the sector track resumes after it
+        # the sector track resumes after it. The bug form (F8) freezes a
+        # flying sector too: without this, the track ran on while the player
+        # typed and ended before the sector did. (Over a death or victory
+        # screen, the jingle is left alone.)
+        if self.paused or (self.showing_bug_form and phase in FLYING):
+            return "pause"
         if phase == "play":
             return self.level["key"]
         if phase == "boss":
@@ -199,7 +203,7 @@ class Game(Combat, Controls, Hud, BugForm, Coop):
                      "hull": round(ship.hull, 1), "hull_max": ship.hull_max,
                      "shield": round(ship.shield, 1), "shield_max": ship.shield_max,
                      "weapon": ship.weapon, "level": ship.level,
-                     "missiles": ship.missiles, "invuln": round(ship.invuln, 2),
+                     "arsenal": dict(ship.arsenal), "missiles": ship.missiles, "invuln": round(ship.invuln, 2),
                      "effects": {k: round(v, 2) for k, v in ship.effects.items()}},
             "boss": boss,
             "enemies": [{"kind": e.kind, "x": round(e.x), "y": round(e.y),
@@ -334,7 +338,9 @@ class Game(Combat, Controls, Hud, BugForm, Coop):
                 ship.update(dt, ship.axes[0], ship.axes[1], ship.drag)
                 # `drag` is NOT cleared here: Ship.update spends what the cap
                 # allows and leaves the rest, so a fast flick carries over.
-                if ship.ready_to_fire(dt):
+                # cease fire once the boss is beaten: the ships keep flying
+                # through its death throes, but stop shooting at nothing
+                if self.phase != "boss_dying" and ship.ready_to_fire(dt):
                     self.shots.extend(ship.volley())
                 self.engine_trail(ship)
             self.update_downed(dt)

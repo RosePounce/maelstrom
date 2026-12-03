@@ -163,9 +163,12 @@ class Card:
         for font in (screen.FONT_TITLE, screen.FONT, screen.FONT_SMALL):
             if font.size(self.title)[0] <= frame.w - 16:
                 break                    # a title too wide takes a smaller font
-        t = font.render(self.title, True, self.accent if self.enabled else col)
-        surf.blit(t, t.get_rect(midtop=(frame.centerx, y)))
-        y += t.get_height() + 6
+        # still too wide in the smallest font (a narrow card): on two lines
+        for part in wrap(self.title, font, frame.w - 16):
+            t = font.render(part, True, self.accent if self.enabled else col)
+            surf.blit(t, t.get_rect(midtop=(frame.centerx, y)))
+            y += t.get_height()
+        y += 6
         for line, line_col in self.lines:
             for part in wrap(line, screen.FONT_SMALL, frame.w - 20):
                 img = screen.FONT_SMALL.render(part, True, line_col if self.enabled else C_TEXT_GRAY)
@@ -258,6 +261,45 @@ def _sector_art(index):
             pygame.draw.line(surf, look["grid"], (art.centerx + i * 4, h0),
                              (art.centerx + i * 40, art.bottom), 1)
         pygame.draw.line(surf, look["grid"], (art.x, h0), (art.right, h0), 2)
+        surf.set_clip(clip)
+        if not enabled:
+            _veil_rect(surf, art)
+
+    return draw
+
+
+def _titan_art(index):
+    """The Titan card: a seething nest sky, then a huge Thargoid Titan -- a
+    pulsing heart core ringed by two turning crowns of petals. Far grander than
+    a sector's landmark, so the finale reads as the finale."""
+    look = LEVEL_LOOKS[LEVELS[index]["key"]]
+
+    def draw(surf, art, enabled):
+        pygame.draw.rect(surf, look["sky_top"], art)
+        h0 = art.y + int(art.h * 0.74)
+        pygame.draw.rect(surf, look["sky_low"], (art.x, h0 - 26, art.w, 26))
+        pygame.draw.rect(surf, look["ground_near"], (art.x, h0, art.w, art.bottom - h0))
+        clip = surf.get_clip()
+        surf.set_clip(art)
+        grid = look["grid"]
+        cx, cy = art.centerx, art.y + int(art.h * 0.44)
+        for i in range(-6, 7):                            # ground reaching the nest
+            pygame.draw.line(surf, grid, (cx + i * 4, h0), (cx + i * 46, art.bottom), 1)
+        pygame.draw.line(surf, grid, (art.x, h0), (art.right, h0), 2)
+        t = pygame.time.get_ticks() / 1000.0
+        blit_glow(surf, cx, cy, 54, C_HEART, 0.55 + 0.3 * math.sin(t * 2.4))   # menace halo
+        for n, rad, length, spin, wobble in ((9, 17, 34, t * 0.22, 0.40),
+                                             (6, 9, 20, -t * 0.42, 0.52)):
+            for k in range(n):
+                a = spin + k * math.tau / n
+                reach = rad + length * (0.9 + 0.1 * math.sin(t * 3 + k))
+                base1 = (cx + math.cos(a + wobble) * rad, cy + math.sin(a + wobble) * rad)
+                base2 = (cx + math.cos(a - wobble) * rad, cy + math.sin(a - wobble) * rad)
+                tip = (cx + math.cos(a) * reach, cy + math.sin(a) * reach)
+                neon_polygon(surf, C_THARG, [base1, tip, base2], 2, C_THARG_DARK)
+        pygame.draw.circle(surf, C_NEON_ORANGE, (int(cx), int(cy)), 9)
+        pygame.draw.circle(surf, (255, 230, 170), (int(cx), int(cy)), 4)
+        pygame.draw.circle(surf, C_HEART, (int(cx), int(cy)), 13, 2)
         surf.set_clip(clip)
         if not enabled:
             _veil_rect(surf, art)
@@ -499,10 +541,12 @@ async def sectors():
     audio.music("title")
     surf = screen.SCREEN = make_screen()
     meta = read_meta()
-    # The finale (the Titan) is not picked here: it follows the last sector.
-    selectable = [i for i in range(len(LEVELS)) if not LEVELS[i].get("finale")]
-    w, h = 214, 318
-    rects = _row_rects(len(selectable), w, h, 110, 14)
+    # Every sector, the finale (the Titan) as the last card: it opens once the
+    # Maelstrom is freed (it still follows it straight away after the Hydra),
+    # and can then be replayed on its own.
+    selectable = list(range(len(LEVELS)))
+    w, h = 180, 330
+    rects = _row_rects(len(selectable), w, h, 96, 12)
     cards = []
     for slot, i in enumerate(selectable):
         level = LEVELS[i]
@@ -520,9 +564,15 @@ async def sectors():
         else:
             lines = [(i18n.t("sectors.locked"), C_TEXT_GRAY),
                      (i18n.t("sectors.locked_sub"), C_TEXT_GRAY)]
-            title = i18n.t("sectors.number", n=i + 1)
-        cards.append(Card(rects[slot], title, lines, _sector_art(i),
-                          LEVEL_LOOKS[key]["grid"], open_))
+            title = (i18n.boss_name(level["boss"]) if level.get("finale")
+                     else i18n.t("sectors.number", n=i + 1))
+        if level.get("finale"):
+            art, accent = _titan_art(i), C_HEART
+        else:
+            art, accent = _sector_art(i), LEVEL_LOOKS[key]["grid"]
+        card = Card(rects[slot], title, lines, art, accent, open_)
+        card.ART_H = 104                 # five narrow cards: room for the text
+        cards.append(card)
     back = Button(WIDTH // 2 - BTN_W // 2, HEIGHT - 110, BTN_W, 40, i18n.t("menu.btn_back"))
     shown = LEVELS[selectable[min(meta["unlocked"], len(selectable)) - 1]]["key"]
     while True:

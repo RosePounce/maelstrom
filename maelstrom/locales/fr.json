@@ -49,7 +49,7 @@
     "boss": "Boss : {name}",
     "controls_help": [
       "Deplacement : fleches, ZQSD ou WASD - ou glisser a la souris / au doigt",
-      "Tir automatique    Espace ou bouton AX : missiles AX    Echap ou P : pause"
+      "Tir automatique    E ou Tab : changer d'arme    Espace ou bouton AX : missiles AX    Echap ou P : pause"
     ]
   },
 
@@ -95,7 +95,7 @@
   },
 
   "pickups": {
-    "weapon": { "name": "Module d'arme", "info": "monte ou change l'arme" },
+    "weapon": { "name": "Module d'arme", "info": "monte ou ajoute une arme" },
     "shield": { "name": "Banque de cellules", "letter": "S", "info": "bouclier plein" },
     "repair": { "name": "Limpet de reparation", "letter": "+", "info": "repare la coque + caustique" },
     "missiles": { "name": "Missiles AX", "letter": "AX", "info": "recharge les missiles AX" },
@@ -118,6 +118,8 @@
 
   "combat": {
     "weapon_up": "{name} Nv {level}",
+    "weapon_new": "{name} acquis (E)",
+    "weapon_switch": "{name}  Nv {level}",
     "weapon_maxed": "Arme au maximum : +{alloys} meta-alliage",
     "alloy_gain": "+{amount}"
   },

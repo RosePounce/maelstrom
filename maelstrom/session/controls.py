@@ -24,6 +24,7 @@ LEFT = (pygame.K_LEFT, pygame.K_q, pygame.K_a)
 RIGHT = (pygame.K_RIGHT, pygame.K_d)
 CONFIRM = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_r)
 MISSILE_KEYS = (pygame.K_SPACE, pygame.K_x)
+SWITCH_KEYS = (pygame.K_e, pygame.K_TAB)
 
 
 class Controls:
@@ -51,6 +52,14 @@ class Controls:
         else:
             self.fire_missiles(self.ship)
 
+    def switch_local(self):
+        """E / Tab or the weapon button: the local ship takes the next weapon
+        of its arsenal (a co-op client asks the host)."""
+        if self.role == "client":
+            self.switch_presses += 1
+        else:
+            self.switch_weapon(self.ship)
+
     def key_down(self, key):
         if key in (pygame.K_ESCAPE, pygame.K_p):
             if self.overlay == "pause":
@@ -66,6 +75,8 @@ class Controls:
             return
         if self.overlay is None and key in MISSILE_KEYS:
             self.fire_local()
+        elif self.overlay is None and key in SWITCH_KEYS:
+            self.switch_local()
 
     def click(self, pos):
         if self.showing_bug_form:        # the form captures every click
@@ -83,6 +94,8 @@ class Controls:
             self.open_pause()
         elif self.btn_ax.click(pos):
             self.fire_local()
+        elif self.btn_weapon.click(pos):
+            self.switch_local()
         else:
             self.pointer = pos
 
