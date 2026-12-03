@@ -156,8 +156,11 @@ Convention : `- [ ] (priorite) titre — courte note`, priorite `P1` (bientot) /
     puissance ensemble ; cette passe ne fait que relever la base.
 
 - [x] (P1) **Boss final Titan** — le climax de la campagne, apres l'Hydre. Un
-  **5e secteur cache** (absent du choix des secteurs) s'enchaine tout seul une
-  fois le Maelstrom libere ; la victoire tombe desormais a la mort du Titan.
+  **5e secteur** s'enchaine tout seul une fois le Maelstrom libere ; la
+  victoire tombe desormais a la mort du Titan. Il est aussi la **derniere carte**
+  de l'ecran des secteurs (`menu.sectors()`, dessin `_titan_art`), verrouillee
+  jusqu'a la liberation du Maelstrom puis rejouable seule, avec ses morts et
+  son record comme les autres secteurs.
   Reference : `docs/img_src/TITAN.jpg`.
   - *Le colosse* (`Titan`, sous-classe d'`Interceptor` dans `enemies.py`) :
     deux fois plus grand qu'un Intercepteur, un coeur epineux herisse, de

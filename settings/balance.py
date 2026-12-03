@@ -187,7 +187,7 @@ CAUSTIC_CLOUD = {"radius": 62, "time": 3.2, "stain": 1.5}
 #   aimed   a fan of shots at the ship;     radial  a ring of shots;
 #   spiral  a rotating stream;              swarm   it releases Thargons;
 #   mines   it drops caustic mines.
-# The Titan (the campaign finale, boss of the hidden last sector) is a far
+# The Titan (the campaign finale, boss of the last sector) is a far
 # larger colossus: its `hearts` are the red PODS struck one by one, and it
 # adds three patterns of its own: `sweep` (a wall of fire whipped across the
 # player's side by its tentacles), `caustic` (a spit of caustic mines) and
@@ -243,9 +243,10 @@ BOSS_BEAM_DAMAGE = 42          # a hit of the Titan's death ray (respects i-fram
 # SEEDED with `seed`: the same sector always plays the same, which is what
 # lets a die-and-retry be learned. `gap` = seconds between two waves at the
 # start, shrinking by GAP_RAMP towards the end.
-# The last sector is the `finale`: the Titan. It is NOT shown in the sector
-# picker -- it is reached straight after the Maelstrom is cleared (the "next"
-# that follows the Hydra), and only clearing it wins the campaign.
+# The last sector is the `finale`: the Titan. It is reached straight after the
+# Maelstrom is cleared (the "next" that follows the Hydra), and only clearing
+# it wins the campaign. It is the last card of the sector picker, locked until
+# the Maelstrom is freed, then replayable on its own like any sector.
 LEVELS = (
     {"key": "merope", "duration": 120, "boss": "cyclops", "scroll": 140,
      "gap": 2.0, "seed": 11,
